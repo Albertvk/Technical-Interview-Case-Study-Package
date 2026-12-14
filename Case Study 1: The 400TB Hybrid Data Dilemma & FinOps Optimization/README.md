@@ -51,6 +51,7 @@ Provide a mock automation proposal (flowchart, pseudocode, or high-level logic) 
 
 ## 6. Deliverables — 30-Minute Presentation
 
+- [High level Overview](./High%20level%20Overview/)
 - [Architecture Diagram](./Architecture%20Diagram/)
 - [Decision Matrix](./Decision%20Matrix/)
 - [FinOps Summary](./FinOps%20Summary/)
@@ -58,9 +59,10 @@ Provide a mock automation proposal (flowchart, pseudocode, or high-level logic) 
 - [Data Integrity Strategy](./Data%20Integrity%20Strategy/)
 - [Automation Logic](./Automation%20Logic/)
 
-1. **Architecture diagram:** On-premises-to-AWS data flow, including network transport and destinations for hot, warm, and cold data.
-2. **Decision matrix:** SnapMirror vs. DataSync comparison, including network and bandwidth constraints.
-3. **FinOps summary:** Approximate cost comparison of full lift-and-shift versus a tiered architecture, using AWS FSx SSD and S3 Glacier pricing.
-4. **Cutover and rollback plan:** Go/No-Go checklist and step-by-step rollback procedure.
-5. **Data integrity strategy:** Explain how to confirm post-migration data fidelity without rereading all 400 TB (for example, checksums, statistical sampling, and SnapMirror transfer logs).
-6. **Automation logic:** Pseudocode or flowchart for the selected automation option.
+1. **High level overview:** Concise summary of the business challenge, recommended strategy, and expected outcomes.
+2. **Architecture diagram:** On-premises-to-AWS data flow, including network transport and destinations for hot, warm, and cold data.
+3. **Decision matrix:** SnapMirror vs. DataSync comparison, including network and bandwidth constraints.
+4. **FinOps summary:** Approximate cost comparison of full lift-and-shift versus a tiered architecture, using AWS FSx SSD and S3 Glacier pricing.
+5. **Cutover and rollback plan:** Go/No-Go checklist and step-by-step rollback procedure.
+6. **Data integrity strategy:** Explain how to confirm post-migration data fidelity without rereading all 400 TB (for example, checksums, statistical sampling, and SnapMirror transfer logs).
+7. **Automation logic:** Pseudocode or flowchart for the selected automation option.
