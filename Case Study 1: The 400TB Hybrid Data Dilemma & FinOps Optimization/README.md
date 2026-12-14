@@ -43,6 +43,13 @@ Provide a mock automation proposal (flowchart, pseudocode, or high-level logic) 
 
 ## 5. Deliverables — 30-Minute Presentation
 
+- [Architecture Diagram](./Architecture%20Diagram/)
+- [Decision Matrix](./Decision%20Matrix/)
+- [FinOps Summary](./FinOps%20Summary/)
+- [Cutover & Rollback Plan](./Cutover%20&%20Rollback%20Plan/)
+- [Data Integrity Strategy](./Data%20Integrity%20Strategy/)
+- [Automation Logic](./Automation%20Logic/)
+
 1. **Architecture diagram:** On-premises-to-AWS data flow, including network transport and destinations for hot, warm, and cold data.
 2. **Decision matrix:** SnapMirror vs. DataSync comparison, including network and bandwidth constraints.
 3. **FinOps summary:** Approximate cost comparison of full lift-and-shift versus a tiered architecture, using AWS FSx SSD and S3 Glacier pricing.
