@@ -98,6 +98,67 @@ This approach prioritizes migration simplicity and operational continuity.
 
 This approach is designed to balance migration simplicity with aggressive cost optimization.
 
+### On-Premises-to-AWS Data Flow
+
+```text
+On-premises NetApp AFF cluster
+        |
+        | Cluster and SVM peering
+        | SnapMirror baseline and incremental replication
+        v
+AWS Direct Connect or VPN
+        |
+        v
+Amazon FSx for NetApp ONTAP
+        |
+        +-- SSD performance tier
+        |
+        +-- FSx Capacity Pool tier
+```
+
+All 400 TB remains in FSx for ONTAP and continues to be available through the same NAS protocols. No hot, warm, or cold data is moved to Amazon S3 or S3 Glacier in this approach.
+
+During each migration wave:
+
+1. The source volume is identified and validated.
+2. Cluster Peering and SVM Peering are established between the on-premises cluster and FSx for ONTAP.
+3. SnapMirror creates a destination volume in FSx for ONTAP.
+4. SnapMirror transfers the baseline copy and continues incremental synchronization.
+5. The destination volume is validated for data integrity, application access, and performance.
+6. Before cutover, the final incremental update is completed and the relationship is broken.
+7. Clients are redirected to the FSx for ONTAP SMB or NFS endpoints.
+
+### Network Transport
+
+| Element | Recommended Transport |
+|---|---|
+| On-premises to AWS | AWS Direct Connect as the primary private connection, with AWS Site-to-Site VPN as backup |
+| NetApp replication | SnapMirror over the private network, using cluster and SVM peering |
+| SMB access | Microsoft SMB protocol from approved application and user networks |
+| NFS access | NFS protocol from approved application and compute networks |
+| DNS and routing | Private DNS resolution, routing, and security controls in the AWS network |
+| Cutover | Update DNS, SMB/NFS mounts, or application configuration to the FSx endpoints |
+
+The network path should provide sufficient bandwidth and stable latency for baseline replication and incremental synchronization. Replication traffic should be isolated using routing, security groups, network ACLs, and FSx access controls. The final cutover should require only the final incremental update and client redirection, rather than a full resynchronization.
+
+### Hot, Warm, and Cold Data Destinations
+
+| Data Classification | Baseline Migration Destination | Destination After Switching to AUTO | Ongoing Behavior |
+|---|---|---|---|
+| Hot Data | FSx for ONTAP volume; initially placed in the FSx Capacity Pool under the ALL policy | Promoted to or retained on the SSD performance tier as it is accessed or written | Frequently accessed data remains on SSD; inactive data can tier to the Capacity Pool based on cooling days |
+| Warm Data | FSx for ONTAP volume; placed in the FSx Capacity Pool under the ALL policy | Remains primarily in the FSx Capacity Pool, with blocks promoted to SSD when accessed | Accessed blocks may be promoted to SSD and then retiered after the configured cooling period |
+| Cold Data | FSx for ONTAP volume; placed in the FSx Capacity Pool under the ALL policy | Remains transparently accessible in the FSx Capacity Pool | Infrequently or never accessed data remains on lower-cost capacity storage without separate archival infrastructure |
+
+The ALL tiering policy is used only during or around the baseline migration to place existing data in the Capacity Pool immediately. After baseline replication for a wave is complete, the volume is switched to AUTO. Hot and newly written data can use the SSD tier, while inactive blocks move to the Capacity Pool after the configured cooling period. All data remains accessible through the FSx for ONTAP NAS endpoints without application changes.
+
+### Data Flow by Tier
+
+- **Baseline phase:** On-premises AFF to FSx for ONTAP by SnapMirror, with existing blocks immediately tiered to the Capacity Pool.
+- **Synchronization phase:** Changed blocks replicated from the source to the destination over the private network by SnapMirror.
+- **Post-baseline phase:** Destination volume policy changes from ALL to AUTO.
+- **Ongoing operation:** New and active blocks remain on or move to SSD; cold blocks move to the Capacity Pool.
+- **Cutover:** Applications and users stop using or point to the source volume and move to the FSx for ONTAP volume.
+
 ### Implementation Steps
 
 1. Deploy AWS FSx for ONTAP.
