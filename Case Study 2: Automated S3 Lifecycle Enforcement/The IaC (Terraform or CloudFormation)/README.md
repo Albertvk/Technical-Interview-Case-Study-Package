@@ -11,21 +11,6 @@ This module deploys the case study's nightly S3 audit as an AWS Lambda function,
 
 The `cloudwatch:GetMetricStatistics` permission uses `Resource = "*"` because CloudWatch does not support resource-level permissions for this API. `s3:ListAllMyBuckets` also requires `Resource = "*"`; bucket operations are constrained by `s3:ResourceAccount`.
 
-## Deploy
-
-Run Terraform from this directory. Configure AWS credentials and the provider region through the usual AWS environment or shared configuration, then:
-
-```sh
-terraform init
-terraform fmt -check
-terraform validate
-terraform plan -out=tfplan
-terraform apply tfplan
-```
-
-Copy `terraform.tfvars.example` to `terraform.tfvars` to customize names or settings. The `.gitignore` excludes local state, variables, and the generated Lambda archive. Review the plan before applying: `dry_run` defaults to `false` and the scheduled handler will remediate qualifying buckets.
-
-For an offline handler test, set `dry_run = true` and invoke the Lambda with an `audit_snapshot` event as documented in the script. In that mode the handler makes no AWS API calls; it does not perform a live read-only audit.
 
 ## Scope and operational note
 
