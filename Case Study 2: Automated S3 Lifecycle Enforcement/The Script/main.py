@@ -1,4 +1,19 @@
-"""Audit S3 buckets and enforce the standard lifecycle policy."""
+"""Audit S3 buckets and enforce the standard lifecycle policy.
+
+For an offline DRY_RUN, pass an ``audit_snapshot`` in the Lambda event:
+
+{
+    "audit_snapshot": [
+        {
+            "name": "sample-large-bucket",
+            "size_bytes": 128849018880,
+            "has_active_lifecycle": false,
+            "tags": [],
+            "lifecycle_rules": []
+        }
+    ]
+}
+"""
 
 from __future__ import annotations
 
@@ -120,11 +135,49 @@ def _lifecycle_configuration(existing_rules: list[dict[str, Any]]) -> dict[str, 
     return {"Rules": [*existing_rules, managed_rule]}
 
 
+def _audit_snapshot_bucket(bucket: dict[str, Any]) -> None:
+    bucket_name = bucket["name"]
+    if bucket.get("has_active_lifecycle", False):
+        logger.info("Bucket %s already has an active lifecycle policy; skipped.", bucket_name)
+        return
+
+    size_bytes = bucket.get("size_bytes")
+    if size_bytes is None:
+        logger.warning(
+            "Bucket %s has no BucketSizeBytes metric in the snapshot; skipped.",
+            bucket_name,
+        )
+        return
+    if size_bytes <= BUCKET_SIZE_THRESHOLD:
+        logger.info(
+            "Bucket %s is below the 100 GiB threshold (%d bytes); skipped.",
+            bucket_name,
+            size_bytes,
+        )
+        return
+
+    is_exempt = any(
+        tag.get("Key", "").strip().lower() == EXEMPT_TAG_KEY
+        and tag.get("Value", "").strip().lower() == "true"
+        for tag in bucket.get("tags", [])
+    )
+    if is_exempt:
+        logger.info("Bucket %s: Exempt — No Action Taken.", bucket_name)
+        return
+
+    configuration = _lifecycle_configuration(bucket.get("lifecycle_rules", []))
+    logger.info(
+        "DRY_RUN: would apply lifecycle configuration %s to bucket %s (%d bytes).",
+        configuration,
+        bucket_name,
+        size_bytes,
+    )
+
+
 def _audit_bucket(
     s3: Any,
     cloudwatch: Any,
     bucket_name: str,
-    dry_run: bool,
 ) -> None:
     try:
         has_active_lifecycle, existing_rules = _has_active_lifecycle(s3, bucket_name)
@@ -152,14 +205,6 @@ def _audit_bucket(
             return
 
         configuration = _lifecycle_configuration(existing_rules)
-        if dry_run:
-            logger.info(
-                "DRY_RUN: would apply lifecycle policy to bucket %s (%d bytes).",
-                bucket_name,
-                size_bytes,
-            )
-            return
-
         s3.put_bucket_lifecycle_configuration(
             Bucket=bucket_name,
             LifecycleConfiguration=configuration,
@@ -175,8 +220,30 @@ def _audit_bucket(
 
 def lambda_handler(event: dict[str, Any], context: Any) -> dict[str, Any]:
     """Lambda entry point; discover every bucket using the S3 paginator."""
-    del event, context
+    del context
     dry_run = _is_dry_run()
+    if dry_run:
+        snapshot = event.get("audit_snapshot", [])
+        if not isinstance(snapshot, list):
+            raise ValueError("event.audit_snapshot must be a list when DRY_RUN is true")
+        if not snapshot:
+            logger.warning(
+                "DRY_RUN=true and no audit_snapshot was supplied; no AWS API calls were made "
+                "and no buckets were assessed."
+            )
+        for bucket in snapshot:
+            _audit_snapshot_bucket(bucket)
+        logger.info(
+            "Completed offline DRY_RUN; assessed %d snapshot buckets.",
+            len(snapshot),
+        )
+        return {
+            "statusCode": 200,
+            "buckets_inspected": len(snapshot),
+            "dry_run": True,
+            "mode": "offline_snapshot",
+        }
+
     aws_config = Config(
         connect_timeout=5,
         read_timeout=20,
@@ -192,7 +259,7 @@ def lambda_handler(event: dict[str, Any], context: Any) -> dict[str, Any]:
         for bucket in page.get("Buckets", []):
             bucket_name = bucket["Name"]
             bucket_count += 1
-            _audit_bucket(s3, cloudwatch, bucket_name, dry_run)
+            _audit_bucket(s3, cloudwatch, bucket_name)
 
     logger.info("Completed S3 lifecycle audit; inspected %d buckets.", bucket_count)
-    return {"statusCode": 200, "buckets_inspected": bucket_count, "dry_run": dry_run}
+    return {"statusCode": 200, "buckets_inspected": bucket_count, "dry_run": False}
