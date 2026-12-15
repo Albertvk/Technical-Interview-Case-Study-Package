@@ -123,4 +123,30 @@ write_timestamped_json_and_csv(results, metadata=run_metadata, decision=decision
 exit(0 if all_green else 1)
 ```
 
+
+### Sample output
+
+Example cutover run with mixed results (illustrative values; the volume names and lag thresholds are examples):
+
+```text
+$ ./run_precheck.sh --trigger cutover --cutover-id CUT-2026-041 --cutover-time 2026-12-16T03:00:00Z
+Run ID:       precheck-20261216T020000Z
+Trigger:      cutover
+Cutover ID:   CUT-2026-041
+Completed:    2026-12-16T02:01:18Z
+Volumes:      300 expected, 300 checked
+GREEN:        297
+AMBER:        2
+RED:          1
+Decision:     NO-GO
+Reason:       Cutover run requires all 300 volumes GREEN; resolve findings and rerun.
+
+VOLUME       RELATIONSHIP STATE  LAG      LAST TRANSFER       STATUS  DETAILS
+vol-prod-001 snapmirrored       00:00:42 2026-12-16T01:59Z  GREEN   healthy; transfer succeeded
+vol-prod-117 snapmirrored       00:09:00 2026-12-16T01:51Z  AMBER   lag exceeds GREEN_LAG_MAX (300s)
+vol-prod-284 snapmirrored       00:20:00 2026-12-16T01:40Z  RED     lag exceeds AMBER_LAG_MAX (900s)
+```
+
+A successful cutover pre-check reports `Volumes: 300 expected, 300 checked`, `GREEN: 300`, `AMBER: 0`, `RED: 0`, and `Decision: GO`. Any missing/duplicate result or non-Green volume yields `NO-GO`; a daily run may report the same health summary but is informational and does not authorize cutover.
+
 `last_transfer_end_time` plus an empty `last_transfer_error` is the proposed evidence for the latest successful transfer only when those fields are supported and semantically reliable on the target ONTAP version. If the requirement specifically means a named snapshot was transferred, extend the adapter to verify that snapshot/transfer identifier; otherwise classify the evidence as unknown (Red). Preserve per-volume failure reasons in the report. A No-Go must block the cutover until findings are resolved and the full check is rerun.
