@@ -1,4 +1,0 @@
-volume_id,source,target,lag_minutes,state,last_successful_transfer
-vol-001,netapp:/vol001,fsx:/vol001,5,idle,2026-12-14T16:00:00Z
-vol-002,netapp:/vol002,fsx:/vol002,35,idle,2026-12-14T15:30:00Z
-vol-003,netapp:/vol003,fsx:/vol003,75,transferring,2026-12-14T15:00:00Z
