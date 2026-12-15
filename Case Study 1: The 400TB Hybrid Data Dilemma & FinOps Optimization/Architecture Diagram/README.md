@@ -6,7 +6,7 @@ The case study covers 400 TB across 300+ NetApp volumes. Data is classified usin
 
 The diagram below shows the preferred **Approach 3: baseline with ALL tiering, then switch to AUTO**. It preserves the NAS access path while placing the initial baseline in the FSx for ONTAP Capacity Pool tier, then lets the AUTO policy tier data according to access/cooling behavior. Validate latency requirements with application owners before production use.
 
-> **Network design note:** Direct Connect as primary transport and Site-to-Site VPN as a possible backup are shown as a reference design, not as confirmed existing connectivity. Confirm bandwidth, routing, encryption, resiliency, and AWS/on-premises network details with the network team. SnapMirror cluster/SVM peering and replication traverse the approved IP network path.
+> **Network design note:** Direct Connect is the preferred transport. Site-to-Site VPN is not selected or assumed to be a backup; discuss whether it is appropriate with the network team before use. Confirm Direct Connect availability, bandwidth, routing, encryption, resiliency, and AWS/on-premises network details with that team. SnapMirror cluster/SVM peering and replication traverse the approved IP network path.
 
 ### Preferred architecture — Approach 3
 
@@ -22,7 +22,7 @@ flowchart LR
 
   subgraph NET[Hybrid network transport]
     DX[AWS Direct Connect<br/>primary path, if provisioned]
-    VPN[Site-to-Site VPN<br/>optional backup path]
+    VPN[Site-to-Site VPN<br/>alternative under discussion only]
   end
 
   subgraph AWS[AWS account and VPC]
@@ -39,9 +39,9 @@ flowchart LR
   end
 
   CLASS --> DX
-  CLASS -. failover transport .-> VPN
+  CLASS -. optional alternative path .-> VPN
   DX --> PEER
-  VPN -. standby / failover .-> PEER
+  VPN -. only if approved after discussion .-> PEER
   PEER -->|SnapMirror baseline + incremental updates<br/>Approach 3, phase 1: ALL tiering| FSX
   OBS -->|after baseline: switch policy to AUTO| FSX
   NAS --> APP
