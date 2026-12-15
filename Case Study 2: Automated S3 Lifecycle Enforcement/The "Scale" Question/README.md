@@ -3,18 +3,6 @@
 
 I would split the current all-buckets Lambda into a short-lived **producer** and many independent **bucket workers**, with Amazon SQS as the buffer between them. The producer only discovers buckets and enqueues work; workers process buckets concurrently. That removes the serial per-bucket lifecycle, CloudWatch, and tagging calls from one 15-minute invocation, while bounded concurrency protects AWS APIs from a traffic spike.
 
-```mermaid
-flowchart LR
-    S[EventBridge Scheduler\n2:00 AM America/New_York] --> P[Producer Lambda\nPaginate ListBuckets]
-    P -->|bucket task messages| Q[(SQS Standard queue)]
-    Q --> W[Worker Lambda\n1 bucket per message]
-    W --> S3[S3 lifecycle, tags, location]
-    W --> CW[CloudWatch BucketSizeBytes\n(bucket's Region)]
-    Q -->|retries exhausted| DQ[(Dead-letter queue)]
-    P --> O[CloudWatch Logs and metrics]
-    W --> O
-    DQ --> O
-```
 
 ## End-to-end flow
 
