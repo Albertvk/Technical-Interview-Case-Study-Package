@@ -1,0 +1,11 @@
+# Set to true only when invoking the handler with an audit_snapshot test event.
+dry_run = false
+
+# The cron is interpreted in this IANA timezone; DST is handled automatically.
+schedule_expression = "cron(0 2 * * ? *)"
+schedule_timezone    = "America/New_York"
+
+# Override the defaults when deploying multiple copies.
+lambda_function_name = "s3-lifecycle-enforcement"
+schedule_group_name  = "s3-lifecycle-enforcement"
+schedule_name        = "nightly-s3-lifecycle-audit"
