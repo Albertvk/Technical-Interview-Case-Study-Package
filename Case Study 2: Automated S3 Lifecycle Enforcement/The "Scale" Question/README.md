@@ -1,6 +1,5 @@
 # The "Scale" Question: Parallel Fan-Out Design
 
-## Interview-ready answer
 
 I would split the current all-buckets Lambda into a short-lived **producer** and many independent **bucket workers**, with Amazon SQS as the buffer between them. The producer only discovers buckets and enqueues work; workers process buckets concurrently. That removes the serial per-bucket lifecycle, CloudWatch, and tagging calls from one 15-minute invocation, while bounded concurrency protects AWS APIs from a traffic spike.
 
