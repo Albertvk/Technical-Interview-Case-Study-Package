@@ -116,11 +116,11 @@ with ThreadPoolExecutor(max_workers=MAX_WORKERS) as pool:
 
 complete = len(results) == EXPECTED_COUNT and all_results_mapped_to_manifest(results)
 all_green = complete and all(result.status == "GREEN" for result in results)
-# Daily runs monitor health but never authorize a cutover.
-go = args.trigger == "cutover" and all_green
-write_timestamped_json_and_csv(results, metadata=run_metadata,
-                               decision="GO" if go else "NO-GO")
-exit(0 if go or (args.trigger == "daily" and complete) else 1)
+# Daily runs report health but never authorize a cutover. A GO is informational
+# unless it belongs to the planned cutover and is attached to that cutover record.
+decision = "GO" if all_green else "NO-GO"
+write_timestamped_json_and_csv(results, metadata=run_metadata, decision=decision)
+exit(0 if all_green else 1)
 ```
 
 `last_transfer_end_time` plus an empty `last_transfer_error` is the proposed evidence for the latest successful transfer only when those fields are supported and semantically reliable on the target ONTAP version. If the requirement specifically means a named snapshot was transferred, extend the adapter to verify that snapshot/transfer identifier; otherwise classify the evidence as unknown (Red). Preserve per-volume failure reasons in the report. A No-Go must block the cutover until findings are resolved and the full check is rerun.
