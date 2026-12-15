@@ -23,7 +23,6 @@ flowchart LR
   subgraph NET[Hybrid network transport]
     DX[AWS Direct Connect<br/>primary path, if provisioned]
     VPN[Site-to-Site VPN<br/>optional backup path]
-    DX -. approved routed connectivity .- VPN
   end
 
   subgraph AWS[AWS account and VPC]
@@ -39,12 +38,12 @@ flowchart LR
     FSX --> OBS
   end
 
-  CLASS -->|SnapMirror baseline by wave| DX
+  CLASS --> DX
   CLASS -. failover transport .-> VPN
   DX --> PEER
   VPN -. standby / failover .-> PEER
-  PEER -->|Approach 3, phase 1: ALL tiering| FSX
-  FSX -->|after baseline: switch policy to AUTO;<br/>incrementals continue| PEER
+  PEER -->|SnapMirror baseline + incremental updates<br/>Approach 3, phase 1: ALL tiering| FSX
+  OBS -->|after baseline: switch policy to AUTO| FSX
   NAS --> APP
 ```
 
